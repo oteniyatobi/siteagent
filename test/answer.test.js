@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerQuestion, claudeAnswerer } from "../src/answer.js";
+import { answerQuestion, claudeAnswerer, keyName } from "../src/answer.js";
 import { buildIndex, chunkPages } from "../src/store.js";
 import { fakeCrawl } from "./fixture.js";
 
@@ -55,4 +55,9 @@ test("sends the documented request to Claude and handles refusals", async () => 
   assert.deepEqual(r.system[1].cache_control, { type: "ephemeral" });
   reply = { stop_reason: "refusal", content: [] };
   assert.equal(await answer({ system: "S", messages: [{ role: "user", content: "hi" }] }), null);
+});
+
+test("each site's key setting has a predictable name", () => {
+  assert.equal(keyName("kigali-kicks"), "SITEAGENT_KEY_KIGALI_KICKS");
+  assert.equal(keyName("oteniyatobi-vercel-app"), "SITEAGENT_KEY_OTENIYATOBI_VERCEL_APP");
 });

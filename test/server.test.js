@@ -102,3 +102,34 @@ test("behind a host's proxy, limits by the visitor's address, not the proxy's", 
     await proxied.close();
   }
 });
+
+test("a site with its own key is answered and billed on that key, and the key never leaves the server", async () => {
+  await saveSite(dataDir, fakeCrawl, { id: "paying-shop" });
+  const used = [];
+  const clientFor = (apiKey) => ({
+    beta: {
+      messages: {
+        create: async () => (used.push(apiKey), { stop_reason: "end_turn", content: [{ type: "text", text: "From the shop's own key." }] }),
+      },
+    },
+  });
+  const keys = { "paying-shop": "sk-ant-shop-secret" };
+  const shared = async () => "From the shared key.";
+  const server = await listen(createServer({ dataDir, answerer: shared, keyFor: (id) => keys[id], clientFor }));
+  try {
+    const askSite = async (id) => (await fetch(`${server.url}/sites/${id}/ask?query=sneakers`)).text();
+    const own = await askSite("paying-shop");
+    assert.equal(JSON.parse(own).answer, "From the shop's own key.");
+    assert.deepEqual(used, ["sk-ant-shop-secret"]);
+    assert.equal(JSON.parse(await askSite("kicks")).answer, "From the shared key.", "sites without a key use the shared one");
+
+    const info = await (await fetch(`${server.url}/sites/paying-shop`)).text();
+    for (const body of [own, info]) assert.ok(!body.includes("sk-ant"), "the key is never sent to visitors");
+
+    keys["paying-shop"] = "sk-ant-new-key";
+    await askSite("paying-shop");
+    assert.equal(used.at(-1), "sk-ant-new-key", "a replaced key is used straight away");
+  } finally {
+    await server.close();
+  }
+});
