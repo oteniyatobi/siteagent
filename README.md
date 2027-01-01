@@ -73,3 +73,7 @@ A site without its own key gets matching passages only. If you also set `ANTHROP
 - One server keeps sites as files in `data/`. There are no owner accounts, dashboard or billing yet.
 - It does not read `robots.txt`. It is meant only for sites whose owners add it.
 - WebMCP (the new browser standard) is not supported yet, because it is still a draft.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

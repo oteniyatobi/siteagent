@@ -2,6 +2,11 @@
   "name": "siteagent",
   "version": "0.1.0",
   "description": "One script line gives any website an assistant for visitors and a connection point for AI agents",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/oteniyatobi/siteagent"
+  },
   "type": "module",
   "private": true,
   "engines": {
