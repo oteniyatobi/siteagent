@@ -1,9 +1,7 @@
 // node src/add-site.js https://example.com [--max 40] [--name "Shop name"] [--whatsapp 250788000000]
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { crawlSite } from "./crawl.js";
-import { saveSite } from "./store.js";
+import { defaultDataDir, saveSite } from "./store.js";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -15,7 +13,7 @@ if (!url) {
   process.exit(1);
 }
 
-const dataDir = join(dirname(fileURLToPath(import.meta.url)), "..", "data");
+const dataDir = defaultDataDir();
 const started = Date.now();
 try {
   const crawl = await crawlSite(url, { maxPages: Number(values.max) });

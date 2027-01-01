@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import { answerQuestion, claudeAnswerer } from "./answer.js";
-import { loadSite } from "./store.js";
+import { defaultDataDir, loadSite } from "./store.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 32 * 1024;
@@ -102,7 +102,27 @@ function publicInfo(site, withPages = false) {
  *   /sites/<id>/ask    questions in plain language, NLWeb style (GET ?query= or POST JSON)
  *   /sites/<id>/mcp    the same, as an MCP server for AI agents
  */
-export function createServer({ dataDir = join(here, "..", "data"), answerer = claudeAnswerer(), perMinute = 30 } = {}) {
+/**
+ * The visitor's address, for the rate limit. Behind a host's proxy every request comes from the proxy,
+ * so set ipHeader (SITEAGENT_IP_HEADER) to the header the host puts the visitor's address in.
+ * For X-Forwarded-For the last entry is used: the proxy adds it, so a visitor can't fake it.
+ */
+export function clientIp(req, ipHeader) {
+  const value = ipHeader && req.headers[ipHeader.toLowerCase()];
+  const last = String(Array.isArray(value) ? value.at(-1) : value ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .at(-1);
+  return last || req.socket.remoteAddress || "unknown";
+}
+
+export function createServer({
+  dataDir = defaultDataDir(),
+  answerer = claudeAnswerer(),
+  perMinute = 30,
+  ipHeader = process.env.SITEAGENT_IP_HEADER,
+} = {}) {
   const cache = new Map();
   const allow = rateLimiter(perMinute);
   const getSite = async (id) => {
@@ -139,7 +159,7 @@ export function createServer({ dataDir = join(here, "..", "data"), answerer = cl
       const route = match[2];
       if (!route) return send(res, 200, publicInfo(site));
 
-      const caller = req.socket.remoteAddress ?? "unknown";
+      const caller = clientIp(req, ipHeader);
       if (!allow(`${caller} ${site.id}`)) throw new HttpError(429, "Too many questions. Please wait a minute.");
 
       if (route === "/ask") {

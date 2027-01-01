@@ -36,6 +36,17 @@ ant auth login        # then set SITEAGENT_AI=on
 
 It uses Claude Opus 5.5 at low effort. Small sites (up to about 60,000 characters) are sent whole and cached, so Claude understands meaning, not only matching words. Bigger sites send only the best matching passages. Each question costs money, so the server limits each visitor to 30 requests a minute.
 
+## Put it online (Render, free plan)
+
+The online server only answers questions. Reading a site needs a browser, so that stays on your own computer:
+
+1. Read the site into the `sites/` folder: `SITEAGENT_DATA_DIR=sites SITEAGENT_PUBLIC_URL=https://<your-app>.onrender.com node src/add-site.js https://their-site.com`
+2. Commit `sites/<id>.json` and merge it. Render redeploys on its own.
+3. First time only: on render.com choose **New → Blueprint**, pick this repo, and Render reads `render.yaml`.
+4. For written answers, add `ANTHROPIC_API_KEY` under the service's **Environment** in Render. A key is needed there; `ant auth login` only works on your own computer.
+
+On the free plan the server sleeps after 15 minutes without visitors, and the first question after that waits about a minute. The rate limit uses the last address in `X-Forwarded-For` (`SITEAGENT_IP_HEADER`). Check it against Render's real headers after the first deploy.
+
 ## For AI agents
 
 | Address | What it does |
