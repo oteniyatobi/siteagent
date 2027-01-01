@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const STOP = new Set(
   ("the a an and or of to in on for with is are was were be been it its this that these those at by from as your you we our " +
@@ -104,3 +105,7 @@ export async function loadSite(dataDir, id) {
     throw error;
   }
 }
+
+/** Where site files live: SITEAGENT_DATA_DIR (relative to the project folder) or "data". */
+export const defaultDataDir = () =>
+  resolve(dirname(fileURLToPath(import.meta.url)), "..", process.env.SITEAGENT_DATA_DIR || "data");

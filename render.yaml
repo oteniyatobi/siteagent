@@ -1,0 +1,16 @@
+# Render Blueprint: puts the SiteAgent server online on Render's free plan.
+# Sites are read on your own computer (node src/add-site.js, with SITEAGENT_DATA_DIR=sites),
+# committed to the sites/ folder, and served from there.
+services:
+  - type: web
+    name: siteagent
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: SITEAGENT_DATA_DIR
+        value: sites
+      - key: SITEAGENT_IP_HEADER
+        value: x-forwarded-for

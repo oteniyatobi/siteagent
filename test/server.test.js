@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { createServer } from "../src/server.js";
+import { clientIp, createServer } from "../src/server.js";
 import { saveSite } from "../src/store.js";
 import { fakeCrawl, listen } from "./fixture.js";
 
@@ -82,4 +82,23 @@ test("limits how many questions one visitor can ask a minute", async () => {
   let last;
   for (let i = 0; i < 25; i++) last = await fetch(`${app.url}/sites/kicks/ask?query=shoes&mode=list`);
   assert.equal(last.status, 429);
+});
+
+test("behind a host's proxy, limits by the visitor's address, not the proxy's", async () => {
+  const req = (headers) => ({ headers, socket: { remoteAddress: "10.0.0.1" } });
+  assert.equal(clientIp(req({}), undefined), "10.0.0.1");
+  assert.equal(clientIp(req({ "x-forwarded-for": "6.6.6.6, 41.186.1.2" }), "X-Forwarded-For"), "41.186.1.2");
+  assert.equal(clientIp(req({ "true-client-ip": "41.186.1.2" }), "true-client-ip"), "41.186.1.2");
+  assert.equal(clientIp(req({}), "x-forwarded-for"), "10.0.0.1");
+
+  const proxied = await listen(createServer({ dataDir, answerer: null, perMinute: 2, ipHeader: "x-forwarded-for" }));
+  try {
+    const from = (ip) => fetch(`${proxied.url}/sites/kicks/ask?query=shoes&mode=list`, { headers: { "x-forwarded-for": ip } });
+    assert.equal((await from("1.1.1.1")).status, 200);
+    assert.equal((await from("1.1.1.1")).status, 200);
+    assert.equal((await from("1.1.1.1")).status, 429);
+    assert.equal((await from("2.2.2.2")).status, 200, "another visitor is not blocked");
+  } finally {
+    await proxied.close();
+  }
 });
