@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node src/server.js",
     "add-site": "node src/add-site.js",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "check-keys": "node src/check-keys.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { answerQuestion, claudeAnswerer } from "./answer.js";
+import { answerQuestion, claudeAnswerer, perSiteAnswerers } from "./answer.js";
 import { defaultDataDir, loadSite } from "./store.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -122,7 +122,10 @@ export function createServer({
   answerer = claudeAnswerer(),
   perMinute = 30,
   ipHeader = process.env.SITEAGENT_IP_HEADER,
+  keyFor,
+  clientFor,
 } = {}) {
+  const answererFor = perSiteAnswerers({ shared: answerer, keyFor, clientFor });
   const cache = new Map();
   const allow = rateLimiter(perMinute);
   const getSite = async (id) => {
@@ -136,7 +139,7 @@ export function createServer({
     query_id: randomUUID(),
     query,
     site: site.id,
-    ...(await answerQuestion({ site, question: query, history: prev, answerer: mode === "list" ? null : answerer })),
+    ...(await answerQuestion({ site, question: query, history: prev, answerer: mode === "list" ? null : answererFor(site) })),
   });
 
   return createHttpServer(async (req, res) => {

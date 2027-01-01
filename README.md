@@ -43,9 +43,19 @@ The online server only answers questions. Reading a site needs a browser, so tha
 1. Read the site into the `sites/` folder: `SITEAGENT_DATA_DIR=sites SITEAGENT_PUBLIC_URL=https://<your-app>.onrender.com node src/add-site.js https://their-site.com`
 2. Commit `sites/<id>.json` and merge it. Render redeploys on its own.
 3. First time only: on render.com choose **New → Blueprint**, pick this repo, and Render reads `render.yaml`.
-4. For written answers, add `ANTHROPIC_API_KEY` under the service's **Environment** in Render. A key is needed there; `ant auth login` only works on your own computer.
+4. For written answers, each business brings its own key (next section). Keys go in Render's **Environment** settings, never in this repo.
 
 On the free plan the server sleeps after 15 minutes without visitors, and the first question after that waits about a minute. The rate limit uses the last address in `X-Forwarded-For` (`SITEAGENT_IP_HEADER`). Check it against Render's real headers after the first deploy.
+
+## Each business pays for its own answers
+
+Every site can have its own Claude API key, so its questions are billed to that business, not to you.
+
+1. The business creates a key at platform.claude.com (API keys) and adds credit. A Claude Pro or Max subscription can't be used: apps like this need an API key.
+2. In Render, under the service's **Environment**, add `SITEAGENT_KEY_<SITE ID>`: the site id in capitals, with `_` for `-`. For `kigali-kicks` that is `SITEAGENT_KEY_KIGALI_KICKS`. Render restarts the server with it.
+3. Check it: `npm run check-keys` (Render **Shell**) says for every site whether its key works, without showing it. It can't see whether the account has credit left.
+
+A site without its own key gets matching passages only. If you also set `ANTHROPIC_API_KEY` on the server, sites without a key use yours, and you pay for them. When a key is refused or out of credit, visitors still get the matching passages, and the server log says which site failed.
 
 ## For AI agents
 

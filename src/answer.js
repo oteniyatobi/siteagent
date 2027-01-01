@@ -38,6 +38,29 @@ export function claudeAnswerer({ client } = {}) {
   };
 }
 
+/** The setting that holds a site's own API key, e.g. SITEAGENT_KEY_KIGALI_KICKS for "kigali-kicks". */
+export const keyName = (id) => `SITEAGENT_KEY_${id.toUpperCase().replace(/-/g, "_")}`;
+
+/** A client that uses only the given key, never the server's own sign-in or token. */
+export const keyClient = (apiKey) => new Anthropic({ apiKey, authToken: null });
+
+/**
+ * Picks who pays for each site's answers: the site's own key when it has one, otherwise the shared
+ * answerer (the server owner's, or none). Keys are read from the environment, never from site files.
+ */
+export function perSiteAnswerers({ shared = null, keyFor = (id) => process.env[keyName(id)], clientFor = keyClient } = {}) {
+  const own = new Map();
+  return (site) => {
+    const key = keyFor(site.id)?.trim();
+    if (!key) return shared;
+    const hit = own.get(site.id);
+    if (hit?.key === key) return hit.answer;
+    const answer = claudeAnswerer({ client: clientFor(key) });
+    own.set(site.id, { key, answer });
+    return answer;
+  };
+}
+
 function systemPrompt(site) {
   const contact = [
     site.whatsapp && `WhatsApp +${site.whatsapp}`,
@@ -89,7 +112,7 @@ export async function answerQuestion({ site, question, history = [], answerer })
         messages: [...history, { role: "user", content }],
       });
     } catch (error) {
-      console.error(`Answer failed: ${error.message}`);
+      console.error(`Answer failed for ${site.id}: ${error.message}`);
     }
   }
   return { answer, results };
